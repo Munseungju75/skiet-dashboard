@@ -21,23 +21,25 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
-        if: github.event_name != 'push'
         with:
           python-version: '3.12'
       - name: Refresh after close
-        if: github.event_name != 'push'
         run: |
           pip install numpy
           for i in 1 2 3; do
             python engine.py --out data --save-raw source.json --ledger history.json && break
             sleep 20
           done
-          test -s data/snapshot.json
+          if ! test -s data/snapshot.json; then
+            echo "::warning::Using previous market close"
+            python -c "import json,pathlib; p=pathlib.Path; d=json.JSONDecoder().raw_decode(p('public/index.html').read_text().split('Object.assign(st,',1)[1])[0]; [p('data/'+k+'.json').write_text(json.dumps(d[k])) for k in ('snapshot','prices','backtest')]"
+          fi
+          python analysis.py
           python build.py
           cp SKIET.html public/index.html
           git config user.name github-actions[bot]
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add history.json public/index.html
+          git add data/view.json history.json public/index.html
           git diff --cached --quiet || (git commit -m 'Update forecast and ledger' && git push)
       - uses: actions/upload-pages-artifact@v3
         with:
