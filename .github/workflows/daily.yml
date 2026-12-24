@@ -4,8 +4,8 @@ on:
     branches: [main]
   workflow_dispatch:
   schedule:
-    - cron: '17 7 * * 1-5'
-    - cron: '47 9 * * 1-5'
+    - cron: '17 7 * * *'
+    - cron: '47 9 * * *'
 permissions:
   contents: write
   pages: write
@@ -25,7 +25,7 @@ jobs:
           python-version: '3.12'
       - name: Refresh after close
         run: |
-          pip install numpy
+          pip install numpy beautifulsoup4
           for i in 1 2 3; do
             python engine.py --out data --save-raw source.json --ledger history.json && break
             sleep 20
@@ -46,3 +46,4 @@ jobs:
           path: public
       - uses: actions/deploy-pages@v4
         id: release
+
