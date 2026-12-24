@@ -26,18 +26,6 @@ topics=[
  ('적자|흑자|실적|영업','실적','아래 분기 영업이익과 비교해 일회성 요인과 판매량 효과를 구분하세요.'),
  ('공장|증설|분리막|가동','생산','출하가 늘어야 고정비 부담이 줄어듭니다. 실제 양산 시점과 판매처가 관건입니다.'),
  ('주가|목표가|주식','주가','시장 평가 변화와 실제 손익 변화를 구분해 보세요.')]
-def news():
- found=[]
- for group in get('news/stock/361610?pageSize=50&page=1'):
-  for i in group['items']:
-   title=html.unescape(i.get('titleFull') or i['title'])
-   if not re.search('SKIET|SK아이이테크|에스케이아이이테크',title,re.I):continue
-   d=dt.datetime.strptime(i['datetime'][:8],'%Y%m%d').date()
-   if not 0<=(now.date()-d).days<=30:continue
-   tone,note=next(((a,b) for rx,a,b in topics if re.search(rx,title)),('기업','제목만으로 실적 영향을 판단하기 어렵습니다. 원문에서 적용 시점을 확인하세요.'))
-   found.append(dict(date=str(d),tone=tone,title=title,note=i['officeName']+' · '+note,url=i['mobileNewsUrl']))
-   break
- return dict(news=sorted(found,key=lambda x:x['date'],reverse=True)[:6],newsTime=stamp)
 def scenario():
  p=sorted((k,r[3]) for k,r in yahoo('096770.KS').items() if k<=now.strftime('%Y%m%d'))[-251:]
  if len(p)<251:raise ValueError()
@@ -66,7 +54,7 @@ for attempt in range(3):
   time.sleep(2)
 ratio=float(m.get('ratio',0))
 
-for fn,key in [(finance,'financeTime'),(news,'newsTime'),(scenario,'scenarioTime')]:
+for fn,key in [(finance,'financeTime'),(scenario,'scenarioTime')]:
  for attempt in range(3):
   try:
    data=fn()
@@ -90,7 +78,9 @@ report=f'{label} 매출 {a:,}억 원(전분기 대비 {a/x-1:+.1%}), {profit} {a
 if len(q)==5 and q[0][0][-2:]==label[-2:]:report+=f' 전년 동기 대비 매출은 {a/q[0][1]-1:+.1%}입니다.'
 fair=v['parent']*ratio
 gap=fair/s['close']-1
-warn=any(re.search('철회|취소|무산|비율 변경|연기',n['title']) and n['tone']=='합병' for n in v['news'])
+from sources import refresh
+refresh(v,get,now,stamp,topics,hold)
+warn=any(re.search('철회|취소|무산|비율 변경|연기',n['title']) and n['tag']=='합병' for n in v['news'])
 v.update(headline='합병 조건 재확인 필요' if warn else f"합병 가정 시 SKIET 1주 환산가 {fair:,.0f}원",
  summary=f"SK이노베이션 {v['parentDate']} 종가 {v['parent']:,.0f}원 × {ratio:.7f}주. SKIET {s['asof']} 종가 대비 {gap:+.1%}입니다. "+report,
  stance='합병 조건 확인 · '+('수익성 개선' if delta>0 else '수익성 약화' if delta<0 else '수익성 유지'),

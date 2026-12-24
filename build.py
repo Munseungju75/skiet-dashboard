@@ -7,4 +7,5 @@ s=d['snapshot']
 if 'high' not in s:
  r=read('source')['yh'][s['asof'].replace('-','')]
  s.update(high=r[1],low=r[2])
-Path('SKIET.html').write_text(Path('template.html').read_text(encoding='utf8').replace('DATA',json.dumps(d,ensure_ascii=False,allow_nan=False),1),encoding='utf8')
+Path('SKIET.html').write_text(Path('template.html').read_text(encoding='utf8').replace('DATA',json.dumps(d,ensure_ascii=False,allow_nan=False).replace('<',r'\u003c'),1),encoding='utf8')
+
