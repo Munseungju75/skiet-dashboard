@@ -98,6 +98,14 @@ if m:
 v['status']='양사 공시 최종 대조 '+v.get('checked','미확인')+' · '+v['status']
 if hold:
  v.update(headline=hold,summary=report,scenarios=[],stance='환산 보류',pros=[],cons=[hold],up=[],down=[],events=[],method='합병 환산가와 12개월 시나리오 산출 보류 · '+hold)
+v.pop('ai',None)
+try:
+ from evidence import apply
+ apply(v,stamp)
+except Exception:
+ import traceback
+ traceback.print_exc()
+ print('::warning::AI unavailable')
 file.write_text(json.dumps(v,ensure_ascii=False,indent=2),encoding='utf8')
 
 

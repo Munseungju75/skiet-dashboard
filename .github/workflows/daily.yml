@@ -34,7 +34,8 @@ jobs:
             echo "::warning::Using previous market close"
             python -c "import json,pathlib; p=pathlib.Path; d=json.JSONDecoder().raw_decode(p('public/index.html').read_text().split('Object.assign(st,',1)[1])[0]; [p('data/'+k+'.json').write_text(json.dumps(d[k])) for k in ('snapshot','prices','backtest')]"
           fi
-          python analysis.py
+          pip install onnxruntime tokenizers huggingface_hub || echo "::warning::AI dependencies unavailable"
+          HF_HUB_DISABLE_XET=1 python analysis.py
           python build.py
           cp SKIET.html public/index.html
           git config user.name github-actions[bot]
