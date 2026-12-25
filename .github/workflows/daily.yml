@@ -4,8 +4,8 @@ on:
     branches: [main]
   workflow_dispatch:
   schedule:
-    - cron: '17 7 * * *'
-    - cron: '47 9 * * *'
+    - cron: '17,47 * * * *'
+
 permissions:
   contents: write
   pages: write
@@ -34,7 +34,7 @@ jobs:
             echo "::warning::Using previous market close"
             python -c "import json,pathlib; p=pathlib.Path; d=json.JSONDecoder().raw_decode(p('public/index.html').read_text().split('Object.assign(st,',1)[1])[0]; [p('data/'+k+'.json').write_text(json.dumps(d[k])) for k in ('snapshot','prices','backtest')]"
           fi
-          pip install onnxruntime tokenizers huggingface_hub || echo "::warning::AI dependencies unavailable"
+          pip install onnxruntime tokenizers==0.21.4 huggingface_hub==0.34.4 || echo "::warning::AI dependencies unavailable"
           HF_HUB_DISABLE_XET=1 python analysis.py
           python build.py
           cp SKIET.html public/index.html
@@ -47,4 +47,5 @@ jobs:
           path: public
       - uses: actions/deploy-pages@v4
         id: release
+
 
