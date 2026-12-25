@@ -27,7 +27,7 @@ topics=[
  ('공장|증설|분리막|가동','생산','출하가 늘어야 고정비 부담이 줄어듭니다. 실제 양산 시점과 판매처가 관건입니다.'),
  ('주가|목표가|주식','주가','시장 평가 변화와 실제 손익 변화를 구분해 보세요.')]
 def scenario():
- p=sorted((k,r[3]) for k,r in yahoo('096770.KS').items() if k<=now.strftime('%Y%m%d'))[-251:]
+ p=sorted((k,r[3]) for k,r in yahoo('096770.KS').items() if k<now.strftime('%Y%m%d') or (k==now.strftime('%Y%m%d') and now.hour*60+now.minute>=940))[-251:]
  if len(p)<251:raise ValueError()
  vol=statistics.stdev(math.log(b[1]/a[1]) for a,b in zip(p,p[1:]))*math.sqrt(250)
  base=p[-1][1]
@@ -98,6 +98,18 @@ if m:
 v['status']='양사 공시 최종 대조 '+v.get('checked','미확인')+' · '+v['status']
 if hold:
  v.update(headline=hold,summary=report,scenarios=[],stance='환산 보류',pros=[],cons=[hold],up=[],down=[],events=[],method='합병 환산가와 12개월 시나리오 산출 보류 · '+hold)
+# Only add horizons with future targets. Never revise a published forecast.
+cutoff=m.get('start') if m and not hold else None
+future={h:f for h,f in s['forecast'].items() if cutoff and f['target']<cutoff}
+v['stop']=cutoff
+ledger=Path('history.json')
+records=json.loads(ledger.read_text(encoding='utf8'))
+rec=records.get(s['asof'])
+if rec and future:
+ for h,f in future.items():
+  if h not in rec['f'] and f['target']>now.date().isoformat():
+   rec['f'][h]=dict(f,added=stamp)
+ ledger.write_text(json.dumps(records,ensure_ascii=False,indent=1),encoding='utf8')
 v.pop('ai',None)
 try:
  from evidence import apply

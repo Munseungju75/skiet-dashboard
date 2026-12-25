@@ -8,7 +8,7 @@ import argparse, datetime as dt, json, math, re, urllib.request
 from pathlib import Path
 import numpy as np
 
-HS = [1, 5, 20, 60]
+HS = range(1,61)
 MODELS = ["변동없음", "추세추종", "평균회귀", "다요인회귀"]
 KST = dt.timezone(dt.timedelta(hours=9))
 UA = {"User-Agent": "Mozilla/5.0"}
@@ -188,14 +188,16 @@ def main():
         S["t"] = round(float(g.mean() / (g.std(ddof=1) / math.sqrt(len(g)))), 2) if g.std() > 0 else 0
         S["indep"] = len(g)
         S["series"] = [[iso(days[j + h]), tick(math.exp(c[j] + R["E"][j])), tick(math.exp(c[j] + R["lo"][j])), tick(math.exp(c[j] + R["hi"][j])), rows[j + h][4]] for j in t[-160:]]
-        back[str(h)] = S; p0 = math.exp(c[i])
+        if h in (1,5,20,60): back[str(h)] = S
+        p0 = math.exp(c[i])
         fc[str(h)] = dict(h=h, target=ahead(days[-1], h), price=tick(p0 * math.exp(R["E"][i])), low=tick(p0 * math.exp(R["lo"][i])), high=tick(p0 * math.exp(R["hi"][i])),
                           ret=round((math.exp(R["E"][i]) - 1) * 100, 2), up=round(R["pu"][i] * 100, 1),
                           weights={m: round(float(R["W"][i, j]), 3) for j, m in enumerate(MODELS)}, raw={m: round((math.exp(R["P"][i, j]) - 1) * 100, 2) for j, m in enumerate(MODELS)})
     # 원장: 발행은 하루 한 번, 기존 예측값은 그대로 둔다
     L = json.loads(Path(a.ledger).read_text(encoding="utf-8")) if a.ledger and Path(a.ledger).exists() else {}
     today = iso(days[-1]); new = today not in L
-    if new: L[today] = dict(date=today, issued=dt.datetime.now(KST).isoformat(timespec="seconds"), base=rows[-1][4], model="v1", f=fc, actual={})
+    # Publish the immutable daily entries only after disclosure checks.
+    if new: L[today] = dict(date=today, issued=dt.datetime.now(KST).isoformat(timespec="seconds"), base=rows[-1][4], model="v2", f={}, actual={})
     pos = {iso(d): j for j, d in enumerate(days)}; w = slice(max(1, n - 250), n)
     dk, dp = np.diff(k, prepend=np.nan), np.diff(pe, prepend=np.nan)
     bm = float(np.cov(r1[w], dk[w])[0, 1] / np.var(dk[w], ddof=1)); rs = dp - np.cov(dp[w], dk[w])[0, 1] / np.var(dk[w], ddof=1) * dk
